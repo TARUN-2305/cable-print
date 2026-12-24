@@ -108,7 +108,9 @@ The small Android 10 phone passed the first time. The others found things nobody
 - The box for the file name was a little too short for a finger.
 - With large text, the editor's title took three lines and squeezed the page, and the main button of a panel could end up below the screen.
 - On a tablet, panels stretched from one edge to the other.
-- The Android 16 phone failed every step, but not because of the app. The virtual phone's own system had frozen and put a message on top. The robot now chooses "Wait" and carries on.
+- The Android 16 phone failed every step, but not because of the app. The virtual phone's own system had frozen and put a message on top. Such messages are now switched off, and freezes of our own app are counted from the phone's log instead.
+
+One more gap turned up while reading a failure: nobody had ever tested choosing HP's start-up file with Android's own file picker, which is how everyone else will add it. The robot now does that too, with a made-up file.
 
 After the fixes, all five passed. The same run draws the printer test page inside the app and checks its print data: every grey box must have more ink than the one before, and the frame must be complete on all four sides.
 
