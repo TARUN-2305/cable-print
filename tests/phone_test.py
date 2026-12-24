@@ -91,7 +91,7 @@ def back(): sh('input keyevent KEYCODE_BACK'); time.sleep(0.6)
 
 
 if 'ranchu' not in sh('getprop ro.hardware') and 'goldfish' not in sh('getprop ro.hardware'): sys.exit('This test erases app data, so it only runs on an emulator.')
-adb('root'); time.sleep(2); adb('wait-for-device'); sh('settings put global hidden_api_policy 1; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard')
+adb('root'); time.sleep(2); adb('wait-for-device'); sh('settings put global hidden_api_policy 1; settings put global hide_error_dialogs 1; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard')
 if a.size: sh(f'wm size {a.size}')
 if a.density: sh(f'wm density {a.density}')
 sh(f'settings put system font_scale {a.font}; cmd uimode night {a.night}'); adb('uninstall', APP); sh(f"rm -rf '{FOLDER}'; logcat -c; logcat -b crash -c")
@@ -118,12 +118,14 @@ fake = os.path.join(a.out, 'fake-startup.tmp'); open(fake, 'wb').write(b'2026010
 adb('push', fake, '/sdcard/Download/P1005.IMG'); sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/P1005.IMG'); tap('Choose the file'); ok('the file picker offers the start-up file', pick('P1005.IMG')); sees('start-up file added', 15); shot('13-added')
 tap('More'); tap('Printer start-up file'); sees('Replace the file'); back(); sh(f'rm /sdcard/Download/P1005.IMG /data/data/{APP}/files/startup.bin')
 if a.helper:
-    there = f'/sdcard/Android/data/{APP}/files/P1005.IMG'; adb('push', fake, there); os.remove(fake); print('note   ' + a.name + ': ' + sh(f'ls -l {there}; id').strip().replace('\n', ' | '))
+    there = f'/sdcard/Android/data/{APP}/files/P1005.IMG'; adb('unroot'); time.sleep(3); adb('wait-for-device')     # copy it the way a person would, without administrator rights
+    adb('push', fake, there); os.remove(fake); print('note   ' + a.name + ': ' + sh(f'ls -l {there}').strip()); adb('root'); time.sleep(3); adb('wait-for-device')
     ok('helper installs', 'Success' in adb('install', '-r', a.helper, t=120)); out = adb('shell', 'am instrument -w home.cableprint.test/home.cableprint.OnPhone', t=180); lines = re.findall(r'(?m)^(?:INSTRUMENTATION_RESULT: report=)?(ok|WRONG) (.*)$', out.replace('\r', ''))
     for good, what in lines: ok(what, good == 'ok')
     if any(g != 'ok' for g, _ in lines): print(sh('logcat -d -s CablePrint TestRunner AndroidRuntime | tail -30'))
     if len(lines) < 5: ok('the test page can be made', False); print(out[-1500:])
     for f in ('testpage.jpg', 'testpage.prn'): open(os.path.join(a.out, f'{a.name}-{f}'), 'wb').write(adb('exec-out', f'cat /data/data/{APP}/cache/{f}', raw=True))
+frozen = [l for l in sh('logcat -b events -d').split('\n') if 'am_anr' in l]; ok('never froze', not any(APP in l for l in frozen)); print(f'note   {a.name}: {len(frozen)} freezes in the virtual phone itself')
 crash = sh('logcat -b crash -d'); ok('never crashed', APP not in crash)
 if APP in crash: print(crash[-3000:])
 sh('wm size reset; wm density reset; settings put system font_scale 1.0'); print('ALL AS EXPECTED' if not bad else f'{len(bad)} WRONG: ' + '; '.join(bad)); sys.exit(1 if bad else 0)
