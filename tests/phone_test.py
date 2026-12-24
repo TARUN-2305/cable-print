@@ -28,13 +28,13 @@ def ok(what, good):
 def shot(n): open(os.path.join(a.out, f'{a.name}-{n}.png'), 'wb').write(adb('exec-out', 'screencap', '-p', raw=True))
 
 
-def tree():
+def tree(everything=False):
     for _ in range(4):
         sh('uiautomator dump /sdcard/u.xml'); x = sh('cat /sdcard/u.xml')
         try: t = list(ET.fromstring(x[x.index('<?xml'):]).iter('node'))
         except (ValueError, ET.ParseError): time.sleep(1); continue
         stuck = next((n for n in t if n.get('resource-id') == 'android:id/aerr_wait'), None)
-        if stuck is None: return [n for n in t if n.get('package') == APP]
+        if stuck is None: return [n for n in t if everything or n.get('package') == APP]
         title = next((n.get('text') for n in t if n.get('resource-id') == 'android:id/alertTitle'), ''); print(f'note   {a.name}: Android says "{title}"', flush=True)
         if 'Cable Print' in title: ok('the app keeps responding', False)
         b = box(stuck); sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}'); time.sleep(2)      # a slow virtual phone's own trouble: choose Wait
@@ -76,6 +76,17 @@ def fits(where):
     ok(f'{where}: nothing off the screen {out[:3] or ""}', not out); ok(f'{where}: buttons are finger sized {small[:3] or ""}', not small)
 
 
+def pick(name):
+    """Chooses a file from Downloads in Android's own file picker."""
+    def press(label, secs):
+        end = time.time() + secs
+        while time.time() < end:
+            n = next((n for n in tree(True) if n.get('package') != APP and label in (n.get('text'), n.get('content-desc'))), None)
+            if n is not None: b = box(n); sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}'); time.sleep(1.5); return True
+        return False
+    return press(name, 8) or (press('Show roots', 8) and press('Downloads', 8) and press(name, 12)) or (press('Downloads', 4) and press(name, 12))
+
+
 def back(): sh('input keyevent KEYCODE_BACK'); time.sleep(0.6)
 
 
@@ -102,12 +113,15 @@ tap('Page 1', hold=900); tap('Page 2'); sees('2 chosen'); fits('choosing'); shot
 tap('AI edit'); sees('Edit 3 pages with AI'); fits('AI sheet'); shot('9-ai'); back(); tap('Print'); sees('Front and back'); fits('print sheet'); shot('10-print')
 (n, _) = wait('Print'); t = tree(); c = [box(x) for x in t if x.get('text') == 'Print' and 'Button' in (x.get('class') or '')]
 if c: sh(f'input tap {(c[-1][0] + c[-1][2]) // 2} {(c[-1][1] + c[-1][3]) // 2}'); sees('Connect the LaserJet first')
-tap('More'); tap('How to connect'); sees('OTG adapter'); fits('connect help'); shot('11-connect'); back(); tap('More'); tap('Printer start-up file'); sees('Choose the file'); fits('start-up file help'); shot('12-startup'); back()
+tap('More'); tap('How to connect'); sees('OTG adapter'); fits('connect help'); shot('11-connect'); back(); tap('More'); tap('Printer start-up file'); sees('Choose the file'); fits('start-up file help'); shot('12-startup')
+fake = os.path.join(a.out, 'fake-startup.tmp'); open(fake, 'wb').write(b'20260101\x7fELF' + bytes(5000) + b'LaserJet P1005' + bytes(5000))     # made up, not HP's file
+adb('push', fake, '/sdcard/Download/P1005.IMG'); sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/P1005.IMG'); tap('Choose the file'); ok('the file picker offers the start-up file', pick('P1005.IMG')); sees('start-up file added', 15); shot('13-added')
+tap('More'); tap('Printer start-up file'); sees('Replace the file'); back(); sh(f'rm /sdcard/Download/P1005.IMG /data/data/{APP}/files/startup.bin')
 if a.helper:
-    fake = os.path.join(a.out, 'fake-startup.tmp'); open(fake, 'wb').write(b'20260101\x7fELF' + bytes(5000) + b'LaserJet P1005' + bytes(5000))     # made up, not HP's file
-    adb('push', fake, f'/sdcard/Android/data/{APP}/files/P1005.IMG'); os.remove(fake)
+    there = f'/sdcard/Android/data/{APP}/files/P1005.IMG'; adb('push', fake, there); os.remove(fake); print('note   ' + a.name + ': ' + sh(f'ls -l {there}; id').strip().replace('\n', ' | '))
     ok('helper installs', 'Success' in adb('install', '-r', a.helper, t=120)); out = adb('shell', 'am instrument -w home.cableprint.test/home.cableprint.OnPhone', t=180); lines = re.findall(r'(?m)^(?:INSTRUMENTATION_RESULT: report=)?(ok|WRONG) (.*)$', out.replace('\r', ''))
     for good, what in lines: ok(what, good == 'ok')
+    if any(g != 'ok' for g, _ in lines): print(sh('logcat -d -s CablePrint TestRunner AndroidRuntime | tail -30'))
     if len(lines) < 5: ok('the test page can be made', False); print(out[-1500:])
     for f in ('testpage.jpg', 'testpage.prn'): open(os.path.join(a.out, f'{a.name}-{f}'), 'wb').write(adb('exec-out', f'cat /data/data/{APP}/cache/{f}', raw=True))
 crash = sh('logcat -b crash -d'); ok('never crashed', APP not in crash)
