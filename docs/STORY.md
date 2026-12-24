@@ -99,7 +99,23 @@ To share the project, HP's files had to come out of it. That meant replacing thr
 
 This version also copes with phones that cannot run USB devices and with very large text, and it has help for phones with a hidden OTG switch.
 
-<!-- robot -->
+### Virtual phones
+
+There was only one real phone on the desk, so GitHub was asked to start five virtual ones: Android 10, 12, 14, 15 and 16, from a small screen to a tablet, with text up to nearly twice the normal size. A robot ([phone_test.py](../tests/phone_test.py)) taps through the whole app on each one.
+
+The small Android 10 phone passed the first time. The others found things nobody had noticed:
+
+- The box for the file name was a little too short for a finger.
+- With large text, the editor's title took three lines and squeezed the page, and the main button of a panel could end up below the screen.
+- On a tablet, panels stretched from one edge to the other.
+- The Android 16 phone failed every step, but not because of the app. The virtual phone's own system had frozen and put a message on top. The robot now chooses "Wait" and carries on.
+
+After the fixes, all five passed. The same run draws the printer test page inside the app and checks its print data: every grey box must have more ink than the one before, and the frame must be complete on all four sides.
+
+![The test page, turned back into a picture from the data that would go to the printer](images/test-page.png)
+
+Virtual phones have no USB port, so they say nothing about cables. That still needs a real phone.
+
 
 ## What is left
 

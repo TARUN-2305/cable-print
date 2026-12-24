@@ -104,9 +104,11 @@ tap('AI edit'); sees('Edit 3 pages with AI'); fits('AI sheet'); shot('9-ai'); ba
 if c: sh(f'input tap {(c[-1][0] + c[-1][2]) // 2} {(c[-1][1] + c[-1][3]) // 2}'); sees('Connect the LaserJet first')
 tap('More'); tap('How to connect'); sees('OTG adapter'); fits('connect help'); shot('11-connect'); back(); tap('More'); tap('Printer start-up file'); sees('Choose the file'); fits('start-up file help'); shot('12-startup'); back()
 if a.helper:
+    fake = os.path.join(a.out, 'fake-startup.tmp'); open(fake, 'wb').write(b'20260101\x7fELF' + bytes(5000) + b'LaserJet P1005' + bytes(5000))     # made up, not HP's file
+    adb('push', fake, f'/sdcard/Android/data/{APP}/files/P1005.IMG'); os.remove(fake)
     ok('helper installs', 'Success' in adb('install', '-r', a.helper, t=120)); out = adb('shell', 'am instrument -w home.cableprint.test/home.cableprint.OnPhone', t=180); lines = re.findall(r'(?m)^(?:INSTRUMENTATION_RESULT: report=)?(ok|WRONG) (.*)$', out.replace('\r', ''))
     for good, what in lines: ok(what, good == 'ok')
-    if len(lines) < 4: ok('the test page can be made', False); print(out[-1500:])
+    if len(lines) < 5: ok('the test page can be made', False); print(out[-1500:])
     for f in ('testpage.jpg', 'testpage.prn'): open(os.path.join(a.out, f'{a.name}-{f}'), 'wb').write(adb('exec-out', f'cat /data/data/{APP}/cache/{f}', raw=True))
 crash = sh('logcat -b crash -d'); ok('never crashed', APP not in crash)
 if APP in crash: print(crash[-3000:])

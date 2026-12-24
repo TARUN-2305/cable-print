@@ -63,3 +63,5 @@ Scanning is safe to repeat, so the app starts again by itself if the cable slips
 ## Testing without the machines
 
 `tests/run.ps1` checks our page against `tests/data/hp_driver_a4.prn`, which is HP's Windows driver printing a plain test picture to a file. `PageReader.java` turns print data back into dots. It was written separately from the writer, so the two can catch each other's mistakes.
+
+`./build.ps1 -PhoneTest` also builds `PhoneTest.apk`. It has no screen. `tests/phone_test.py` runs it inside Cable Print on a virtual phone to draw the printer test page, make its print data and check it.

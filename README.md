@@ -49,7 +49,7 @@ If the printer has been used with a Windows computer, the file is already there.
 | Waking the LaserJet and printing | ✅ HP's own test page printed cleanly from the phone, with version 0.2 |
 | Printing your own pages | ⚠️ The page format matches HP's driver byte for byte, but these pages have not been on paper yet |
 | Front and back | ⚠️ Not on paper yet |
-| Screens, editing, saving, importing | ✅ Tested on the Moto. A robot also taps through the app on virtual phones (see [the build recipe](.github/workflows/build.yml)) |
+| Screens, editing, saving, importing | ✅ Version 1.0 by hand on the Moto. The current version by a robot on five virtual phones, Android 10 to 16 (see [the build recipe](.github/workflows/build.yml)) |
 | Sending to AI apps | ⚠️ Whether the request text arrives with the pictures depends on each app, so it is also copied to the clipboard |
 | Other printers and scanners | ❌ Not supported. [How it works](docs/HOW_IT_WORKS.md) shows where to start |
 

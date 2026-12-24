@@ -17,6 +17,7 @@ public class OnPhone extends Instrumentation {
             Files.write(new File(dir, "testpage.prn").toPath(), job); is("the test page becomes " + job.length / 1024 + " KB of print data in " + t + " ms", job.length > 20000);
             double last = -1; boolean steady = true; StringBuilder s = new StringBuilder(); for (int i = 0; i <= 10; i++) { double k = ink(bits, 260 + i * 180, 1040, 140, 160); steady &= k > last; last = k; s.append(Math.round(k * 100)).append(' '); }
             is("each grey box is darker than the one before: " + s + "% ink", steady && last > 0.97); is("the frame is printed on all four sides", ink(bits, 149, 1500, 3, 100) > 0.9 && ink(bits, 2329, 1500, 3, 100) > 0.9 && ink(bits, 1000, 149, 100, 3) > 0.9 && ink(bits, 1000, 3357, 100, 3) > 0.9);
+            is("a start-up file copied in by cable is picked up", Startup.have(getTargetContext()) && Startup.load(getTargetContext()).length > 1000);
             is("a blank side has no ink", ink(Xqx.bits(Machine.rows(null, 300, false), tone), 100, 100, 2200, 3300) == 0);
         } catch (Throwable e) { is(e.toString(), false); }
         Bundle b = new Bundle(); b.putString("report", out.toString()); finish(Activity.RESULT_OK, b);
