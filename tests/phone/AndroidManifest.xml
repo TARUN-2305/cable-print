@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="home.cableprint.test" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
+  <application android:label="Cable Print phone test" android:hasCode="true"/>
+  <instrumentation android:name="home.cableprint.OnPhone" android:targetPackage="home.cableprint"/>
+</manifest>

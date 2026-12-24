@@ -57,21 +57,23 @@ final class Ui {
     void tileOn(LinearLayout l, boolean on) { int col = on ? onTonal : ink; ((ImageView) l.getChildAt(0)).getDrawable().setTint(col); ((TextView) l.getChildAt(1)).setTextColor(col); l.setBackground(touch(on ? shape(tonal, 16) : null, 16, col)); l.setSelected(on); }
     TextView chip(String s, Runnable r) { TextView t = text(s, 14, ink, true); t.setGravity(Gravity.CENTER); t.setPadding(dp(16), 0, dp(16), 0); t.setMinHeight(dp(48)); t.setFocusable(true); springy(t); t.setOnClickListener(tap(r)); chipOn(t, false); return t; }
     void chipOn(TextView t, boolean on) { GradientDrawable g = shape(on ? tonal : 0, 20); if (!on) g.setStroke(dp(1), line); t.setTextColor(on ? onTonal : ink); t.setSelected(on); t.setBackground(new InsetDrawable(touch(g, 20, on ? onTonal : ink), 0, dp(4), 0, dp(4))); t.setPadding(dp(16), 0, dp(16), 0); }
-    EditText field(String s, boolean one) { EditText e = new EditText(c); e.setText(s); e.setTextSize(16); e.setTextColor(ink); e.setHintTextColor(soft); GradientDrawable g = shape(0, 12); g.setStroke(dp(1), line); e.setBackground(g); e.setPadding(dp(14), dp(12), dp(14), dp(12)); e.setMinHeight(dp(52)); if (one) e.setSingleLine(true); return e; }
+    EditText field(String s, boolean one) { EditText e = new EditText(c); e.setText(s); e.setTextSize(16); e.setTextColor(ink); e.setHintTextColor(soft); GradientDrawable g = shape(0, 12); g.setStroke(dp(1), line); e.setBackground(g); e.setPadding(dp(14), dp(12), dp(14), dp(12)); if (one) e.setSingleLine(true); e.setMinimumHeight(dp(52)); return e; }
     /** The pressed button alone shows that work is going on. */
     void working(Button b, String s) { b.setText(s); b.setClickable(false); Drawable d = new ProgressBar(c).getIndeterminateDrawable().mutate(); d.setTint(b.getCurrentTextColor()); d.setBounds(0, 0, dp(20), dp(20)); b.setCompoundDrawablesRelative(d, null, null, null); b.setCompoundDrawablePadding(dp(10)); if (d instanceof Animatable) ((Animatable) d).start(); }
     void rested(Button b, String s) { b.setText(s); b.setClickable(true); b.setCompoundDrawablesRelative(null, null, null, null); }
 
     /** Bottom sheet. */
     final class Sheet {
-        final Dialog d; final LinearLayout body = col();
+        final Dialog d; final LinearLayout body = col(), foot = col();
         Sheet(String title) {
             d = new Dialog(c, R.style.Sheet); LinearLayout all = col(); GradientDrawable g = shape(card, 0); float r = dp(28); g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0}); all.setBackground(g);
             LinearLayout head = row(); head.addView(text(title, 20, ink, true), at(0, -2, 1, 0, 0, 0, 0)); head.addView(iconButton(R.drawable.ic_close, "Close", d::dismiss)); all.addView(head, at(-1, -2, 0, 24, 16, 12, 0));
-            body.setPadding(dp(24), dp(4), dp(24), dp(24)); ScrollView s = new ScrollView(c); s.addView(body); all.addView(s); d.setContentView(all);
+            body.setPadding(dp(24), dp(4), dp(24), dp(24)); ScrollView s = new ScrollView(c); s.addView(body); all.addView(s, at(-1, -2, 1, 0, 0, 0, 0)); foot.setPadding(dp(24), 0, dp(24), dp(24)); foot.setVisibility(View.GONE); all.addView(foot, wide(0)); d.setContentView(all);
         }
         void add(View v, int top) { body.addView(v, wide(top)); }
-        void show() { d.show(); Window w = d.getWindow(); w.setLayout(-1, -2); w.setGravity(Gravity.BOTTOM); w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE); w.setNavigationBarColor(card); }
+        /** The main button stays in sight below the scrolling part, however large the text is. */
+        void action(Button b) { foot.addView(b, wide(0)); foot.setVisibility(View.VISIBLE); }
+        void show() { d.show(); Window w = d.getWindow(); int most = dp(600); w.setLayout(c.getResources().getDisplayMetrics().widthPixels > most ? most : -1, -2); w.setGravity(Gravity.BOTTOM); w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE); w.setNavigationBarColor(card); }
     }
     /** A row of choices where exactly one is on. */
     LinearLayout choice(String[] names, int start, java.util.function.IntConsumer pick) {

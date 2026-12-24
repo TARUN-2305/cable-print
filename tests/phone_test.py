@@ -7,7 +7,7 @@ It clears the app's data and changes display settings, so it refuses to run on a
 import argparse, os, re, subprocess, sys, time, xml.etree.ElementTree as ET
 
 APP, FOLDER = 'home.cableprint', '/sdcard/Download/Cable Print'
-p = argparse.ArgumentParser(); p.add_argument('apk'); p.add_argument('out'); p.add_argument('--name', default='default'); p.add_argument('--size'); p.add_argument('--density'); p.add_argument('--font', default='1.0'); p.add_argument('--night', default='no')
+p = argparse.ArgumentParser(); p.add_argument('apk'); p.add_argument('out'); p.add_argument('--helper', help='PhoneTest.apk from build.ps1 -PhoneTest'); p.add_argument('--name', default='default'); p.add_argument('--size'); p.add_argument('--density'); p.add_argument('--font', default='1.0'); p.add_argument('--night', default='no')
 a = p.parse_args(); os.makedirs(a.out, exist_ok=True); bad = []
 
 
@@ -31,8 +31,13 @@ def shot(n): open(os.path.join(a.out, f'{a.name}-{n}.png'), 'wb').write(adb('exe
 def tree():
     for _ in range(4):
         sh('uiautomator dump /sdcard/u.xml'); x = sh('cat /sdcard/u.xml')
-        try: return [n for n in ET.fromstring(x[x.index('<?xml'):]).iter('node') if n.get('package') == APP]
-        except (ValueError, ET.ParseError): time.sleep(1)
+        try: t = list(ET.fromstring(x[x.index('<?xml'):]).iter('node'))
+        except (ValueError, ET.ParseError): time.sleep(1); continue
+        stuck = next((n for n in t if n.get('resource-id') == 'android:id/aerr_wait'), None)
+        if stuck is None: return [n for n in t if n.get('package') == APP]
+        title = next((n.get('text') for n in t if n.get('resource-id') == 'android:id/alertTitle'), ''); print(f'note   {a.name}: Android says "{title}"', flush=True)
+        if 'Cable Print' in title: ok('the app keeps responding', False)
+        b = box(stuck); sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}'); time.sleep(2)      # a slow virtual phone's own trouble: choose Wait
     return []
 
 
@@ -80,21 +85,29 @@ if a.size: sh(f'wm size {a.size}')
 if a.density: sh(f'wm density {a.density}')
 sh(f'settings put system font_scale {a.font}; cmd uimode night {a.night}'); adb('uninstall', APP); sh(f"rm -rf '{FOLDER}'; logcat -c; logcat -b crash -c")
 android = sh('getprop ro.build.version.release').strip(); print(f'== {a.name}: Android {android}, {a.size or "own size"}, text {a.font}, dark {a.night}')
+for _ in range(20):          # a virtual phone is still busy for a while after it says it is ready
+    if float((sh('cat /proc/loadavg').split() or ['0'])[0]) < 6: break
+    time.sleep(3)
 ok('installs', 'Success' in adb('install', '-r', a.apk, t=120))
 sh(f'am start -W -n {APP}/.MainActivity'); sees('No pages yet', 25); fits('empty screen'); shot('1-empty')
 # place a scan the way the scanner would, then reopen
 here = os.path.dirname(os.path.abspath(__file__)); sh(f'am force-stop {APP}'); adb('push', os.path.join(here, 'data', 'tilted_page.jpg'), '/data/local/tmp/p.jpg')
 home = f'/data/data/{APP}/files/pages'; sh(f'rm -f {home}/pages.json; cp /data/local/tmp/p.jpg {home}/1001.jpg; chown $(stat -c %u:%g {home}) {home}/1001.jpg; restorecon {home}/1001.jpg; rm /data/local/tmp/p.jpg'); sh(f'am start -W -n {APP}/.MainActivity')
-sees('Page 1', 25); fits('main screen'); time.sleep(1); shot('2-main')
+sees('Page 1', 25); sees('Options for page 1'); fits('main screen'); time.sleep(1); shot('2-main')
 tap('Page 1'); sees('Straighten dial'); fits('editor'); tap('Auto'); time.sleep(1); t = tree(); deg = next((n.get('text') for n in t if (n.get('text') or '').endswith('\u00b0')), ''); ok(f'finds the tilt by itself ({deg.replace(chr(0x2212), "-")})'.encode('ascii', 'replace').decode(), re.sub(r'[^\d.]', '', deg) in ('3.8', '3.9', '4.0', '4.1', '4.2')); shot('3-editor')
-tap('Adjust'); tap('Clean'); sees('Brightness'); fits('adjust'); shot('4-adjust'); tap('Cover'); n, _ = wait('Page preview'); b = box(n); sh(f'input swipe {b[0] + (b[2] - b[0]) // 3} {b[1] + (b[3] - b[1]) // 3} {b[0] + (b[2] - b[0]) // 2} {b[1] + (b[3] - b[1]) // 2} 300'); fits('cover'); shot('5-cover'); tap('Done'); sees('Options for page 1', 20)
+tap('Adjust'); tap('Clean'); sees('Brightness'); fits('adjust'); shot('4-adjust'); tap('Cover'); n, _ = wait('Page preview'); b = box(n) if n is not None else [0, 0, 9, 9]; sh(f'input swipe {b[0] + (b[2] - b[0]) // 3} {b[1] + (b[3] - b[1]) // 3} {b[0] + (b[2] - b[0]) // 2} {b[1] + (b[3] - b[1]) // 2} 300'); fits('cover'); shot('5-cover'); tap('Done'); sees('Options for page 1', 20)
 tap('Save'); fits('save sheet'); shot('6-save'); tap('Save to phone'); sees('Saved in Downloads', 15); shot('7-saved'); tap('Save'); tap('Save to phone'); sees('Already saved', 15); files = [f for f in sh(f"ls '{FOLDER}'").split('\n') if '.pdf' in f]; ok('one PDF is in Downloads, not two', len(files) == 1)
 i = re.findall(r'_id=(\d+)', sh('content query --uri content://media/external/downloads --projection _id')); sh(f'am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM content://media/external/downloads/{i[-1] if i else 0} -n {APP}/.MainActivity'); sees('Page 2', 20)
 tap('Page 1', hold=900); tap('Page 2'); sees('2 chosen'); fits('choosing'); shot('8-choosing'); tap('Put on one page'); sees('Page 3', 25)
 tap('AI edit'); sees('Edit 3 pages with AI'); fits('AI sheet'); shot('9-ai'); back(); tap('Print'); sees('Front and back'); fits('print sheet'); shot('10-print')
 (n, _) = wait('Print'); t = tree(); c = [box(x) for x in t if x.get('text') == 'Print' and 'Button' in (x.get('class') or '')]
 if c: sh(f'input tap {(c[-1][0] + c[-1][2]) // 2} {(c[-1][1] + c[-1][3]) // 2}'); sees('Connect the LaserJet first')
-tap('More'); tap('How to connect'); sees('OTG adapter'); fits('connect help'); shot('11-connect'); back(); tap('More'); tap('Printer start-up file'); sees('Choose the file'); shot('12-startup'); back()
+tap('More'); tap('How to connect'); sees('OTG adapter'); fits('connect help'); shot('11-connect'); back(); tap('More'); tap('Printer start-up file'); sees('Choose the file'); fits('start-up file help'); shot('12-startup'); back()
+if a.helper:
+    ok('helper installs', 'Success' in adb('install', '-r', a.helper, t=120)); out = adb('shell', 'am instrument -w home.cableprint.test/home.cableprint.OnPhone', t=180); lines = re.findall(r'(?m)^(?:INSTRUMENTATION_RESULT: report=)?(ok|WRONG) (.*)$', out.replace('\r', ''))
+    for good, what in lines: ok(what, good == 'ok')
+    if len(lines) < 4: ok('the test page can be made', False); print(out[-1500:])
+    for f in ('testpage.jpg', 'testpage.prn'): open(os.path.join(a.out, f'{a.name}-{f}'), 'wb').write(adb('exec-out', f'cat /data/data/{APP}/cache/{f}', raw=True))
 crash = sh('logcat -b crash -d'); ok('never crashed', APP not in crash)
 if APP in crash: print(crash[-3000:])
 sh('wm size reset; wm density reset; settings put system font_scale 1.0'); print('ALL AS EXPECTED' if not bad else f'{len(bad)} WRONG: ' + '; '.join(bad)); sys.exit(1 if bad else 0)
