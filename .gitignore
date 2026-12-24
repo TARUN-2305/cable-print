@@ -1,0 +1,19 @@
+build/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+
+# HP's files belong to HP
+*.IMG
+*.img
+*.dl
+*.fw
+*.fw.gz
+
+# never commit scans
+Scans/
+*.pdf
+*.bmp
+__pycache__/

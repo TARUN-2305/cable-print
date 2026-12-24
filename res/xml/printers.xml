@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- HP LaserJet P1007 = 03F0:4817 -->
+  <usb-device vendor-id="1008" product-id="18455"/>
+  <!-- HP DeskJet 2130 = 03F0:E111 -->
+  <usb-device vendor-id="1008" product-id="57617"/>
+</resources>
